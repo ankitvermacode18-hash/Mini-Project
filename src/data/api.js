@@ -1,7 +1,6 @@
 const BASE = "https://dummyjson.com/products";
 
-// Convert dummyjson price to INR (₹), matching your original JS: price * 96
-export const formatPrice = (price) => (price * 96).toFixed(2);
+export const formatPrice = (price) => price.toFixed(2);
 
 export const formatCategory = (category) => category.replace("-", " ");
 

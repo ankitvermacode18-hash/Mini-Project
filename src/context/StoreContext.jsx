@@ -16,15 +16,22 @@ export function StoreProvider({ children }) {
   const [categories, setCategories] = useState([{ name: "All", slug: "all" }]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [search, setSearch] = useState("");
 
   // Auth state
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  // Cart state (synced with Supabase)
-  const [cart, setCart] = useState([]);
-  // Wishlist state (synced with Supabase)
-  const [wishlist, setWishlist] = useState(new Set());
+  // Cart state (synced with localStorage / Supabase)
+  const [cart, setCart] = useState(() => {
+    const saved = localStorage.getItem("cart_items");
+    return saved ? JSON.parse(saved) : [];
+  });
+  // Wishlist state (synced with localStorage / Supabase)
+  const [wishlist, setWishlist] = useState(() => {
+    const saved = localStorage.getItem("wishlist_items");
+    return saved ? new Set(JSON.parse(saved)) : new Set();
+  });
 
   // Check if Supabase is configured
   const supabaseConfigured =
@@ -73,9 +80,13 @@ export function StoreProvider({ children }) {
           await loadCart();
           await loadWishlist();
         } else {
-          setUser(null);
-          setCart([]);
-          setWishlist(new Set());
+          // Don't clear user if store_user exists in localStorage
+          const saved = localStorage.getItem("store_user");
+          if (!saved) {
+            setUser(null);
+            setCart([]);
+            setWishlist(new Set());
+          }
         }
       }
     );
@@ -114,6 +125,48 @@ export function StoreProvider({ children }) {
     }
   }, [user, supabaseConfigured]);
 
+  // Restore user on app load: Supabase session first, then localStorage
+  useEffect(() => {
+    let cancelled = false;
+    const restore = async () => {
+      if (!supabaseConfigured) {
+        const saved = localStorage.getItem("store_user");
+        try {
+          const parsed = saved ? JSON.parse(saved) : null;
+          if (parsed) {
+            setUser(parsed);
+          }
+        } catch (e) {
+          // invalid JSON - ignore
+        }
+        setAuthLoading(false);
+        return;
+      }
+      const { data: { session} } = await supabase.auth.getSession();
+      if (!cancelled) {
+        if (session?.user) {
+          setUser(session.user);
+          await loadCart();
+          await loadWishlist();
+        } else {
+          // No Supabase session - preserve localStorage user if any
+          const saved = localStorage.getItem("store_user");
+          try {
+            const parsed = saved ? JSON.parse(saved) : null;
+            if (parsed) {
+              setUser(parsed);
+            }
+          } catch (e) {
+            // invalid JSON - ignore
+          }
+        }
+        setAuthLoading(false);
+      }
+    };
+    restore();
+    return () => { cancelled = true; };
+  }, [supabaseConfigured]);
+
   // Helper to get product by id
   const getProductById = useCallback(
     (id) => products.find((p) => p.id === Number(id)),
@@ -148,8 +201,8 @@ export function StoreProvider({ children }) {
     }
 
     // LocalStorage fallback
-    const saved = localStorage.getItem("store_users") || "[]";
-    const users = JSON.parse(saved);
+    const saved = localStorage.getItem("store_users");
+    const users = saved ? JSON.parse(saved) : [];
     const foundUser = users.find((u) => u.email === email && u.password === password);
     if (!foundUser) throw new Error("Invalid email or password");
 
@@ -179,8 +232,8 @@ export function StoreProvider({ children }) {
     }
 
     // LocalStorage fallback
-    const saved = localStorage.getItem("store_users") || "[]";
-    const users = JSON.parse(saved);
+    const saved = localStorage.getItem("store_users");
+    const users = saved ? JSON.parse(saved) : [];
 
     if (users.find((u) => u.email === email)) {
       throw new Error("Email already registered");
@@ -214,7 +267,6 @@ export function StoreProvider({ children }) {
   // Add to cart
   const addToCart = useCallback(
     async (id, qty = 1) => {
-      if (!user) throw new Error("Please login to add items to cart");
       setCart((prev) => {
         const existing = prev.find((item) => item.productId === id);
         if (existing) {
@@ -225,8 +277,8 @@ export function StoreProvider({ children }) {
         return [...prev, { productId: id, qty }];
       });
 
-      // Sync to Supabase if configured
-      if (supabaseConfigured) {
+      // Sync to Supabase if user is logged in and configured
+      if (user && supabaseConfigured) {
         const existing = cart.find((item) => item.productId === id);
         const newQty = existing ? existing.qty + qty : qty;
         await supabase.from("cart_items").upsert(
@@ -313,7 +365,6 @@ export function StoreProvider({ children }) {
   // Toggle wishlist
   const toggleWishlist = useCallback(
     async (id) => {
-      if (!user) throw new Error("Please login to add items to wishlist");
       setWishlist((prev) => {
         const next = new Set(prev);
         if (next.has(id)) next.delete(id);
@@ -321,7 +372,8 @@ export function StoreProvider({ children }) {
         return next;
       });
 
-      if (supabaseConfigured) {
+      // Sync to Supabase if user is logged in and configured
+      if (user && supabaseConfigured) {
         if (wishlist.has(id)) {
           await supabase.from("wishlist_items").delete().eq("user_id", user.id).eq("product_id", id);
         } else {
@@ -337,6 +389,8 @@ export function StoreProvider({ children }) {
     categories,
     loading,
     error,
+    search,
+    setSearch,
     formatPrice,
     formatCategory,
     cart,

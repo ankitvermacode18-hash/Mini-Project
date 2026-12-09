@@ -166,7 +166,7 @@ export default function ProductDetail() {
 
               <div className="mb-6">
                 <span className="product-detail-price">
-                  ₹{formatPrice(product.price)}
+                  ${formatPrice(product.price)}
                 </span>
               </div>
 

@@ -107,7 +107,7 @@ export default function Wishlist() {
                         {p.title}
                       </Link>
                       <p className="text-sm font-bold text-slate-900 mt-1">
-                        ₹{(p.price * 96).toFixed(2)}
+                        ${(p.price).toFixed(2)}
                       </p>
                     </div>
                   </div>

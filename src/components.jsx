@@ -82,8 +82,8 @@ const SVG = {
 
 export default function Navbar() {
   const {
-    cartCount,
-    wishlistCount,
+    cart,
+    wishlist,
     user,
     isAuthenticated,
     logout,
@@ -93,6 +93,9 @@ export default function Navbar() {
   } = useStore();
   const location = useLocation();
   const active = (path) => location.pathname === path;
+
+  const cartCount = cart.reduce((n, item) => n + item.qty, 0);
+  const wishlistCount = Array.from(wishlist).length;
 
   // While auth is loading, show neutral state
   if (authLoading) {
@@ -183,33 +186,67 @@ export default function Navbar() {
           >
             Home
           </Link>
-          {isAuthenticated ? (
+              {isAuthenticated ? (
             <>
               <Link
                 to="/wishlist"
+                style={{ position: "relative" }}
                 className={`nav-link px-2 py-1 rounded transition ${
                   active("/wishlist") ? "nav-link-active" : "text-slate-600 hover:text-2563eb"
                 } flex items-center gap-1.5`}
               >
                 <span>Wishlist</span>
-                <span
-                  className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold text-white bg-2563eb rounded-full"
-                >
-                  {wishlistCount}
-                </span>
+                {wishlistCount > 0 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      right: "-6px",
+                      top: "-4px",
+                      background: "#ef4444",
+                      color: "white",
+                      padding: "0 3px",
+                      borderRadius: "9999px",
+                      fontSize: "9px",
+                      minWidth: "14px",
+                      height: "14px",
+                      lineHeight: "14px",
+                      textAlign: "center",
+                    }}
+                    title="Wishlist count"
+                  >
+                    {wishlistCount}
+                  </span>
+                )}
               </Link>
               <Link
                 to="/cart"
+                style={{ position: "relative" }}
                 className={`nav-link px-2 py-1 rounded transition ${
                   active("/cart") ? "nav-link-active" : "text-slate-600 hover:text-2563eb"
                 } flex items-center gap-1.5`}
               >
                 <span>Cart</span>
-                <span
-                  className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold text-white bg-2563eb rounded-full"
-                >
-                  {cartCount}
-                </span>
+                {cartCount > 0 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      right: "-6px",
+                      top: "-4px",
+                      background: "#ef4444",
+                      color: "white",
+                      padding: "0 3px",
+                      borderRadius: "9999px",
+                      fontSize: "9px",
+                      minWidth: "14px",
+                      height: "14px",
+                      lineHeight: "14px",
+                      textAlign: "center",
+                    }}
+                    title="Cart count"
+                  >
+                    {cartCount}
+                  </span>
+                )}
               </Link>
               <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
                 <button
@@ -232,25 +269,59 @@ export default function Navbar() {
             <>
               <Link
                 to="/wishlist"
+                style={{ position: "relative" }}
                 className="text-slate-600 hover:text-2563eb transition flex items-center gap-1.5 px-2 py-1 rounded"
               >
                 <span>Wishlist</span>
-                <span
-                  className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold text-white bg-2563eb rounded-full"
-                >
-                  {wishlistCount}
-                </span>
+                {wishlistCount > 0 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      right: "-6px",
+                      top: "-4px",
+                      background: "#ef4444",
+                      color: "white",
+                      padding: "0 3px",
+                      borderRadius: "9999px",
+                      fontSize: "9px",
+                      minWidth: "14px",
+                      height: "14px",
+                      lineHeight: "14px",
+                      textAlign: "center",
+                    }}
+                    title="Wishlist count"
+                  >
+                    {wishlistCount}
+                  </span>
+                )}
               </Link>
               <Link
                 to="/cart"
+                style={{ position: "relative" }}
                 className="text-slate-600 hover:text-2563eb transition flex items-center gap-1.5 px-2 py-1 rounded"
               >
                 <span>Cart</span>
-                <span
-                  className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold text-white bg-2563eb rounded-full"
-                >
-                  {cartCount}
-                </span>
+                {cartCount > 0 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      right: "-6px",
+                      top: "-4px",
+                      background: "#ef4444",
+                      color: "white",
+                      padding: "0 3px",
+                      borderRadius: "9999px",
+                      fontSize: "9px",
+                      minWidth: "14px",
+                      height: "14px",
+                      lineHeight: "14px",
+                      textAlign: "center",
+                    }}
+                    title="Cart count"
+                  >
+                    {cartCount}
+                  </span>
+                )}
               </Link>
               <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
                 <Link
@@ -307,12 +378,12 @@ export function ProductCard({ product, onAddToCart, onToggleWishlist, isInWishli
         </h2>
         <div className="mt-2">
           <span className="product-card-price">
-            ₹{product.price.toFixed(2)}
+            ${product.price.toFixed(2)}
           </span>
         </div>
         <Link
           to={`/product/${product.id}`}
-          className="mt-3 block w-full text-center bg-2563eb hover:bg-1d4ed8 text-white text-sm font-medium py-2 px-4 rounded transition shadow-sm"
+          className="mt-3 block w-full text-center bg-amber-600 hover:bg-amber-500 text-slate-950 text-sm font-medium py-2 px-4 rounded transition shadow-sm"
         >
           View Details
         </Link>
